@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Todo List</title>
+  <style>
+    body { font-family: Arial; max-width: 600px; margin: 30px auto; padding: 10px; }
+    h1 { text-align: center; }
+    form { display: flex; gap: 10px; margin-bottom: 20px; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 15px; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 10px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+    .done { text-decoration: line-through; color: gray; }
+  </style>
+</head>
+<body>
+
+<h1>Todo List</h1>
+
+<form id="form">
+  <input id="taskInput" type="text" placeholder="Enter task..." required />
+  <button>Add</button>
+</form>
+
+<ul id="taskList"></ul>
+
+<script>
+  const API = "/api/todos";
+
+  async function loadTodos() {
+    const res = await fetch(API);
+    const data = await res.json();
+    
+    const list = document.getElementById("taskList");
+    list.innerHTML = "";
+
+    data.forEach(t => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span class="${t.done ? 'done' : ''}">${t.text}</span>
+        <div>
+          <button onclick="toggle('${t._id}', ${t.done})">${t.done ? 'Undo' : 'Done'}</button>
+          <button onclick="del('${t._id}')">Delete</button>
+        </div>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  async function toggle(id, done) {
+    await fetch(`${API}/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: !done })
+    });
+    loadTodos();
+  }
+
+  async function del(id) {
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    loadTodos();
+  }
+
+  document.getElementById("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = document.getElementById("taskInput").value;
+
+    await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+
+    document.getElementById("taskInput").value = "";
+    loadTodos();
+  };
+
+  loadTodos();
+</script>
+
+</body>
+</html>
